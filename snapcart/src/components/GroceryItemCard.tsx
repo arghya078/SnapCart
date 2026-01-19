@@ -14,21 +14,21 @@ interface IGrocery {
   price: string
   unit: string
   image: string
-  createdAt?: string | null
-  updatedAt?: string | null
+  createdAt?: Date
+  updatedAt?: Date
 }
 
-function GroceryItemCard({ item }: { item: IGrocery }) {
+function GroceryItemCard({ item }: { item: any }) {
   const dispatch = useDispatch<AppDispatch>()
   const { cartData } = useSelector((state: RootState) => state.cart)
 
   const cartItem = cartData.find(i => i._id === item._id)
 
-  // ✅ sanitize item before sending to redux
-  const safeItem = {
+  // ✅ Convert incoming string dates to real Date objects
+  const safeItem: IGrocery = {
     ...item,
-    createdAt: item.createdAt ? String(item.createdAt) : null,
-    updatedAt: item.updatedAt ? String(item.updatedAt) : null,
+    createdAt: item.createdAt ? new Date(item.createdAt) : undefined,
+    updatedAt: item.updatedAt ? new Date(item.updatedAt) : undefined,
   }
 
   return (

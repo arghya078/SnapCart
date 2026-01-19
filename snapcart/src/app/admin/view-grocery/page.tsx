@@ -20,7 +20,6 @@ const categories = [
   "Baby & Pet Care"
 ]
 
-// Pack-size
 const units = [
   "200 ml", "500 ml", "1 l", "2 l", "5 l",
   "250 g", "500 g", "1 kg", "2 kg", "5 kg",
@@ -70,7 +69,7 @@ function ViewGrocery() {
 
     try {
       const formData = new FormData()
-       formData.append("groceryId", editing._id!.toString())
+      formData.append("groceryId", editing._id) // ✅ must be string
       formData.append("name", editing.name)
       formData.append("category", editing.category)
       formData.append("price", String(editing.price))
@@ -159,14 +158,17 @@ function ViewGrocery() {
             {/* RIGHT */}
             <div className="flex flex-col gap-3">
               <button
-                onClick={() => setEditing({ ...g })}
+                onClick={() => setEditing(g)}
                 className="bg-green-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"
               >
                 <Pencil size={14} /> Edit
               </button>
 
               <button
-                onClick={() => setEditing({ ...g })}
+                onClick={() => {
+                  setEditing(g)
+                  setTimeout(handleDelete, 0)
+                }}
                 className="bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"
               >
                 <Trash2 size={14} /> Delete

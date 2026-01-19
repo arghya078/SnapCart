@@ -7,10 +7,18 @@ import { useSelector } from 'react-redux'
 import LiveMap from './LiveMap'
 import DeliveryChat from './DeliveryChat'
 import { Loader } from 'lucide-react'
-import { Bar, BarChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Bar,
+  BarChart,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 
 interface ILocation {
-  latitude: number,
+  latitude: number
   longitude: number
 }
 
@@ -19,17 +27,23 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
   const { userData } = useSelector((state: RootState) => state.user)
   const [activeOrder, setActiveOrder] = useState<any>(null)
   const [showOtpBox, setShowOtpBox] = useState(false)
-  const [otpError, setOtpError] = useState("")
+  const [otpError, setOtpError] = useState('')
   const [sendOtpLoading, setSendOtpLoading] = useState(false)
   const [verifyOtpLoading, setVerifyOtpLoading] = useState(false)
-  const [otp, setOtp] = useState("")
+  const [otp, setOtp] = useState('')
 
-  const [userLocation, setUserLocation] = useState<ILocation>({ latitude: 0, longitude: 0 })
-  const [deliveryBoyLocation, setDeliveryBoyLocation] = useState<ILocation>({ latitude: 0, longitude: 0 })
+  const [userLocation, setUserLocation] = useState<ILocation>({
+    latitude: 0,
+    longitude: 0,
+  })
+  const [deliveryBoyLocation, setDeliveryBoyLocation] = useState<ILocation>({
+    latitude: 0,
+    longitude: 0,
+  })
 
   const fetchAssignments = async () => {
     try {
-      const result = await axios.get("/api/delivery/get-assignments")
+      const result = await axios.get('/api/delivery/get-assignments')
       setAssignments(result.data)
     } catch (error) {
       console.log(error)
@@ -38,12 +52,12 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
 
   const fetchCurrentOrder = async () => {
     try {
-      const result = await axios.get("/api/delivery/current-order")
+      const result = await axios.get('/api/delivery/current-order')
       if (result.data.active) {
         setActiveOrder(result.data.assignment)
         setUserLocation({
           latitude: result.data.assignment.order.address.latitude,
-          longitude: result.data.assignment.order.address.longitude
+          longitude: result.data.assignment.order.address.longitude,
         })
       }
     } catch (error) {
@@ -51,10 +65,12 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
     }
   }
 
+  // ✅ FIXED GEOLOCATION EFFECT (no TS error anymore)
   useEffect(() => {
-    const socket = getSocket()
     if (!userData?._id) return
     if (!navigator.geolocation) return
+
+    const socket = getSocket()
 
     const watcher = navigator.geolocation.watchPosition((pos) => {
       const lat = pos.coords.latitude
@@ -62,33 +78,45 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
 
       setDeliveryBoyLocation({ latitude: lat, longitude: lon })
 
-      socket.emit("update-location", {
-        userId: userData?._id,
+      socket.emit('update-location', {
+        userId: userData._id,
         latitude: lat,
-        longitude: lon
+        longitude: lon,
       })
     })
 
-    return () => navigator.geolocation.clearWatch(watcher)
+    return () => {
+      navigator.geolocation.clearWatch(watcher)
+    }
   }, [userData?._id])
 
+  // New assignment listener
   useEffect(() => {
     const socket = getSocket()
-    socket.on("new-assignment", (deliveryAssignment) => {
+
+    socket.on('new-assignment', (deliveryAssignment) => {
       setAssignments((prev) => [...prev, deliveryAssignment])
     })
-    return () => socket.off("new-assignment")
+
+    return () => {
+      socket.off('new-assignment')
+    }
   }, [])
 
+  // Delivery boy live location listener
   useEffect(() => {
     const socket = getSocket()
-    socket.on("update-deliveryBoy-location", ({ location }) => {
+
+    socket.on('update-deliveryBoy-location', ({ location }) => {
       setDeliveryBoyLocation({
         latitude: location.coordinates[1],
-        longitude: location.coordinates[0]
+        longitude: location.coordinates[0],
       })
     })
-    return () => socket.off("update-deliveryBoy-location")
+
+    return () => {
+      socket.off('update-deliveryBoy-location')
+    }
   }, [])
 
   useEffect(() => {
@@ -108,7 +136,9 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
   const sendOtp = async () => {
     setSendOtpLoading(true)
     try {
-      await axios.post("/api/delivery/otp/send", { orderId: activeOrder.order._id })
+      await axios.post('/api/delivery/otp/send', {
+        orderId: activeOrder.order._id,
+      })
       setShowOtpBox(true)
     } catch (err) {
       console.log(err)
@@ -119,24 +149,31 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
   const verifyOtp = async () => {
     setVerifyOtpLoading(true)
     try {
-      await axios.post("/api/delivery/otp/verify", { orderId: activeOrder.order._id, otp })
+      await axios.post('/api/delivery/otp/verify', {
+        orderId: activeOrder.order._id,
+        otp,
+      })
       setActiveOrder(null)
       window.location.reload()
     } catch {
-      setOtpError("Otp Verification Error")
+      setOtpError('Otp Verification Error')
     }
     setVerifyOtpLoading(false)
   }
 
   // EMPTY DASHBOARD
   if (!activeOrder && assignments.length === 0) {
-    const todayEarning = [{ name: "Today", earning, deliveries: earning / 40 }]
+    const todayEarning = [{ name: 'Today', earning, deliveries: earning / 40 }]
 
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
         <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full space-y-4">
-          <h2 className="text-2xl font-bold text-center">No Active Deliveries 🚛</h2>
-          <p className="text-gray-500 text-center">Stay online to receive new orders</p>
+          <h2 className="text-2xl font-bold text-center">
+            No Active Deliveries 🚛
+          </h2>
+          <p className="text-gray-500 text-center">
+            Stay online to receive new orders
+          </p>
 
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={todayEarning}>
@@ -149,7 +186,9 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
             </BarChart>
           </ResponsiveContainer>
 
-          <p className="text-center font-semibold text-green-600">₹{earning} earned today</p>
+          <p className="text-center font-semibold text-green-600">
+            ₹{earning} earned today
+          </p>
         </div>
       </div>
     )
@@ -160,15 +199,21 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
     return (
       <div className="min-h-screen bg-gray-50 pt-24 px-4">
         <div className="max-w-6xl mx-auto space-y-6">
-
           <div className="bg-white p-6 rounded-xl shadow">
-            <h1 className="text-xl font-bold text-green-700">Active Delivery</h1>
-            <p className="text-gray-500 text-sm">Order #{activeOrder.order._id.slice(-6)}</p>
+            <h1 className="text-xl font-bold text-green-700">
+              Active Delivery
+            </h1>
+            <p className="text-gray-500 text-sm">
+              Order #{activeOrder.order._id.slice(-6)}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white rounded-xl shadow overflow-hidden">
-              <LiveMap userLocation={userLocation} deliveryBoyLocation={deliveryBoyLocation} />
+              <LiveMap
+                userLocation={userLocation}
+                deliveryBoyLocation={deliveryBoyLocation}
+              />
             </div>
 
             <div className="bg-white rounded-xl shadow p-4">
@@ -185,7 +230,11 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
                 onClick={sendOtp}
                 className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl"
               >
-                {sendOtpLoading ? <Loader className="animate-spin mx-auto" /> : "Mark as Delivered"}
+                {sendOtpLoading ? (
+                  <Loader className="animate-spin mx-auto" />
+                ) : (
+                  'Mark as Delivered'
+                )}
               </button>
             )}
 
@@ -202,9 +251,15 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
                   onClick={verifyOtp}
                   className="w-full bg-blue-600 text-white py-3 rounded-xl"
                 >
-                  {verifyOtpLoading ? <Loader className="animate-spin mx-auto" /> : "Verify OTP"}
+                  {verifyOtpLoading ? (
+                    <Loader className="animate-spin mx-auto" />
+                  ) : (
+                    'Verify OTP'
+                  )}
                 </button>
-                {otpError && <p className="text-red-500 text-center">{otpError}</p>}
+                {otpError && (
+                  <p className="text-red-500 text-center">{otpError}</p>
+                )}
               </div>
             )}
           </div>
@@ -222,8 +277,12 @@ function DeliveryBoyDashboard({ earning }: { earning: number }) {
         {assignments.map((a, index) => (
           <div key={index} className="bg-white p-5 rounded-xl shadow space-y-3">
             <div>
-              <p className="font-semibold">Order #{a?.order._id.slice(-6)}</p>
-              <p className="text-gray-500 text-sm">{a.order.address.fullAddress}</p>
+              <p className="font-semibold">
+                Order #{a?.order._id.slice(-6)}
+              </p>
+              <p className="text-gray-500 text-sm">
+                {a.order.address.fullAddress}
+              </p>
             </div>
 
             <div className="flex gap-3">

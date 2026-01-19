@@ -36,8 +36,9 @@ function AddGrocery() {
   const [price, setPrice] = useState("")
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [preview, setPreview] = useState<string | null>()
-  const [backendImage, setBackendImage] = useState<File | null>()
+
+  const [preview, setPreview] = useState<string | null>(null)
+  const [backendImage, setBackendImage] = useState<File | null>(null)
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
@@ -62,14 +63,13 @@ function AddGrocery() {
         formData.append("image", backendImage)
       }
 
-      const result = await axios.post("/api/admin/add-grocery", formData)
-      console.log(result.data)
+      await axios.post("/api/admin/add-grocery", formData)
 
       setLoading(false)
       setSuccess(true)
 
       setTimeout(() => {
-        router.push("/admin/view-grocery") // change if your route differs
+        router.push("/admin/view-grocery")
       }, 1500)
 
     } catch (error) {
@@ -92,7 +92,6 @@ function AddGrocery() {
         className='bg-white w-full max-w-2xl shadow-2xl rounded-3xl border border-green-100 p-8 relative'
       >
 
-        {/* SUCCESS OVERLAY – does NOT change layout */}
         {success && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
@@ -116,7 +115,6 @@ function AddGrocery() {
         </div>
 
         <form className='flex flex-col gap-6 w-full' onSubmit={handleSubmit}>
-
           <div>
             <label className='block text-gray-700 font-medium mb-1'>Grocery Name *</label>
             <input
@@ -193,7 +191,6 @@ function AddGrocery() {
           >
             {loading ? <Loader className='w-5 h-5 animate-spin' /> : "Add Grocery"}
           </motion.button>
-
         </form>
       </motion.div>
     </div>

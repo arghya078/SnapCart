@@ -1,59 +1,77 @@
-import mongoose from "mongoose";
+import mongoose, { Schema, Types } from "mongoose";
 
-export interface IGrocery {
-  _id?: mongoose.Types.ObjectId
-  name: string
-  category: string
-  price: string
-  unit: string      // pack size (e.g. "500 ml", "1 kg")
-  image: string
-  createdAt?: Date
-  updatedAt?: Date
+/* 
+  This is the DATABASE shape (Mongoose uses ObjectId)
+*/
+export interface IGroceryDB {
+  _id?: Types.ObjectId;
+  name: string;
+  category: string;
+  price: string;
+  unit: string;
+  image: string;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
-const grocerySchema = new mongoose.Schema<IGrocery>({
-  name: {
-    type: String,
-    required: true,
-  },
+/*
+  This is the FRONTEND-safe shape (string id)
+  Use this in React components
+*/
+export interface IGrocery {
+  _id: string;
+  name: string;
+  category: string;
+  price: string;
+  unit: string;
+  image: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
 
-  category: {
-    type: String,
-    enum: [
-      "Fruits & Vegetables",
-      "Dairy & Eggs",
-      "Rice, Atta & Grains",
-      "Snacks & Biscuits",
-      "Spices & Masalas",
-      "Beverages & Drinks",
-      "Personal Care",
-      "Household Essentials",
-      "Instant & Packaged Food",
-      "Baby & Pet Care",
-    ],
-    required: true,
-  },
+const grocerySchema = new Schema<IGroceryDB>(
+  {
+    name: {
+      type: String,
+      required: true,
+    },
 
-  price: {
-    type: String,
-    required: true,
-  },
+    category: {
+      type: String,
+      enum: [
+        "Fruits & Vegetables",
+        "Dairy & Eggs",
+        "Rice, Atta & Grains",
+        "Snacks & Biscuits",
+        "Spices & Masalas",
+        "Beverages & Drinks",
+        "Personal Care",
+        "Household Essentials",
+        "Instant & Packaged Food",
+        "Baby & Pet Care",
+      ],
+      required: true,
+    },
 
-  // ✅ pack size stored here directly
-  unit: {
-    type: String,
-    required: true,
-  },
+    price: {
+      type: String,
+      required: true,
+    },
 
-  image: {
-    type: String,
-    required: true,
+    unit: {
+      type: String,
+      required: true,
+    },
+
+    image: {
+      type: String,
+      required: true,
+    },
   },
-}, {
-  timestamps: true,
-})
+  { timestamps: true }
+);
 
 const Grocery =
-  mongoose.models.Grocery || mongoose.model("Grocery", grocerySchema)
+  mongoose.models.Grocery || mongoose.model<IGroceryDB>("Grocery", grocerySchema);
 
-export default Grocery
+export default Grocery;

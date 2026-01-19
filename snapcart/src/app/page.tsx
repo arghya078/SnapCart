@@ -10,53 +10,72 @@ import connectDb from '@/lib/db'
 import Grocery, { IGrocery } from '@/models/grocery.model'
 import User from '@/models/user.model'
 import { redirect } from 'next/navigation'
+import { Types } from 'mongoose'
+
+type UserRole = 'user' | 'admin' | 'deliveryBoy'
+
+type LeanUser = {
+  _id: Types.ObjectId
+  name: string
+  email: string
+  mobile?: string
+  role?: UserRole
+  createdAt?: Date
+  updatedAt?: Date
+  [key: string]: any
+}
+
+type SafeUser = {
+  _id: string
+  name: string
+  email: string
+  mobile?: string
+  role: UserRole
+  createdAt: string | null
+  updatedAt: string | null
+}
 
 async function Home(props: {
-  searchParams: Promise<{
-    q: string
-  }>
+  searchParams: Promise<{ q?: string }>
 }) {
   const searchParams = await props.searchParams
 
   await connectDb()
 
   const session = await auth()
-  if (!session) redirect("/login")
+  const userId = session?.user?.id
+  if (!userId) redirect('/login')
 
-  // --- FIX USER ---
-  const rawUser = await User.findById(session.user.id).lean()
-  if (!rawUser) redirect("/login")
+  const rawUser = await User.findById(userId).lean<LeanUser>().exec()
+  if (!rawUser) redirect('/login')
 
-  const user = {
-    ...rawUser,
-    _id: rawUser._id.toString(),
-    createdAt: rawUser.createdAt?.toISOString?.() || null,
-    updatedAt: rawUser.updatedAt?.toISOString?.() || null,
+  // If role or mobile missing, force profile completion
+  if (!rawUser.role || !rawUser.mobile) {
+    return <EditRoleMobile />
   }
 
-  const inComplete =
-    !user.mobile || !user.role || (!user.mobile && user.role === "user")
-
-  if (inComplete) {
-    return <EditRoleMobile />
+  // ✅ Now we build a STRICT user that 100% matches IUser
+  const user: SafeUser = {
+    _id: rawUser._id.toString(),
+    name: rawUser.name,
+    email: rawUser.email,
+    mobile: rawUser.mobile,
+    role: rawUser.role, // now guaranteed not undefined
+    createdAt: rawUser.createdAt?.toISOString() ?? null,
+    updatedAt: rawUser.updatedAt?.toISOString() ?? null,
   }
 
   let groceryList: IGrocery[] = []
 
-  // --- FIX GROCERIES ---
-  if (user.role === "user") {
-    let groceries: any[] = []
-
-    if (searchParams.q) {
-      groceries = await Grocery.find({
-        $or: [
-          { name: { $regex: searchParams.q || "", $options: "i" } },
-          { category: { $regex: searchParams.q || "", $options: "i" } },
-        ],
-      }).lean()
-    } else {
-      groceries = await Grocery.find({}).lean()
-    }
+  if (user.role === 'user') {
+    const groceries = searchParams?.q
+      ? await Grocery.find({
+          $or: [
+            { name: { $regex: searchParams.q, $options: 'i' } },
+            { category: { $regex: searchParams.q, $options: 'i' } },
+          ],
+        }).lean()
+      : await Grocery.find({}).lean()
 
     groceryList = groceries.map((g: any) => ({
       ...g,
@@ -71,9 +90,9 @@ async function Home(props: {
       <Nav user={user} />
       <GeoUpdater userId={user._id} />
 
-      {user.role === "user" ? (
+      {user.role === 'user' ? (
         <UserDashboard groceryList={groceryList} />
-      ) : user.role === "admin" ? (
+      ) : user.role === 'admin' ? (
         <AdminDashboard />
       ) : (
         <DeliveryBoy />

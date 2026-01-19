@@ -70,7 +70,7 @@ function ViewGrocery() {
 
     try {
       const formData = new FormData()
-      formData.append("groceryId", editing._id!)
+       formData.append("groceryId", editing._id!.toString())
       formData.append("name", editing.name)
       formData.append("category", editing.category)
       formData.append("price", String(editing.price))
